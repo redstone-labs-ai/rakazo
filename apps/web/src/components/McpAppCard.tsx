@@ -34,6 +34,7 @@ export default function McpAppCard({
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [visible, setVisible] = useState(false);
+  const blockJson = JSON.stringify(block);
 
   useEffect(() => {
     const frame = iframe.current;
@@ -57,6 +58,8 @@ export default function McpAppCard({
   useEffect(() => {
     const frame = iframe.current;
     if (!visible || !frame?.contentWindow) return;
+    // A chat refresh can return the same saved block as a new object.
+    const appBlock = JSON.parse(blockJson) as McpAppBlock;
     const controller = new AbortController();
     let initialized = false;
     let inFlight = false;
@@ -99,8 +102,8 @@ export default function McpAppCard({
       initialized = true;
       clearTimeout(timer);
       void bridge
-        .sendToolInput({ arguments: block.arguments })
-        .then(() => bridge.sendToolResult(block.result as McpUiToolResultNotification["params"]))
+        .sendToolInput({ arguments: appBlock.arguments })
+        .then(() => bridge.sendToolResult(appBlock.result as McpUiToolResultNotification["params"]))
         .then(() => {
           if (!controller.signal.aborted) setReady(true);
         })
@@ -111,7 +114,7 @@ export default function McpAppCard({
         setHeight(Math.min(1200, Math.max(200, height)));
     };
     bridge.oncalltool = async ({ name, arguments: args }) => {
-      if (!initialized || name !== block.toolName)
+      if (!initialized || name !== appBlock.toolName)
         throw new Error("This app can only call its original read tool");
       if (inFlight) throw new Error("A request is already running");
       inFlight = true;
@@ -160,7 +163,7 @@ export default function McpAppCard({
       void bridge.close();
       frame.src = "about:blank";
     };
-  }, [block, messageId, blockIndex, rpc, attempt, t, visible]);
+  }, [blockJson, messageId, blockIndex, rpc, attempt, t, visible]);
 
   useEffect(() => {
     const bridge = bridgeRef.current;

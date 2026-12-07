@@ -22,9 +22,11 @@ for (const width of [1280, 375]) {
       page,
     }, testInfo) => {
       const calls: unknown[] = [];
-      await page.route("**/rpc/mcp/apps/open", (route) =>
-        route.fulfill({ json: { json: { html } } }),
-      );
+      let opens = 0;
+      await page.route("**/rpc/mcp/apps/open", (route) => {
+        opens += 1;
+        return route.fulfill({ json: { json: { html } } });
+      });
       await page.route("**/rpc/mcp/apps/call", (route) => {
         calls.push(route.request().postDataJSON());
         return route.fulfill({ json: { json: { content: [], structuredContent: { count: 12 } } } });
@@ -48,6 +50,10 @@ for (const width of [1280, 375]) {
       await app.getByLabel("Range").selectOption("month");
       await app.getByRole("button", { name: "Apply" }).click();
       await expect(app.getByText("12 events", { exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Refresh chat", exact: true }).click();
+      await expect(app.getByLabel("Range")).toHaveValue("month");
+      await expect(app.getByText("12 events", { exact: true })).toBeVisible();
+      expect(opens).toBe(1);
       expect(calls).toEqual([
         { json: { messageId: "chart-message", blockIndex: 0, arguments: { range: "month" } } },
       ]);
