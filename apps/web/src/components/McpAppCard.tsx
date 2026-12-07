@@ -67,7 +67,7 @@ export default function McpAppCard({
         setError(errorText(error, t`Could not load the interactive result`));
     };
     const theme = () =>
-      document.documentElement.classList.contains("dark") ? ("dark" as const) : ("light" as const);
+      document.documentElement.dataset.theme === "light" ? ("light" as const) : ("dark" as const);
     hostContext.current = {
       theme: theme(),
       displayMode: "inline",
@@ -134,7 +134,10 @@ export default function McpAppCard({
       bridge.setHostContext(hostContext.current);
     };
     const observer = new MutationObserver(() => updateContext({ theme: theme() }));
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
     let width = frame.clientWidth;
     const resize = new ResizeObserver(() => {
       if (width === frame.clientWidth) return;
