@@ -1,4 +1,5 @@
 import { createRouterClient, implement } from "@orpc/server";
+import { McpAppError } from "@rakazo/adapters";
 import type { Actor, McpAppBlock } from "@rakazo/contracts";
 import { appContract } from "@rakazo/contracts";
 import type * as Database from "@rakazo/db";
@@ -84,6 +85,19 @@ describe("MCP app access", () => {
       }),
     );
     expect(JSON.stringify(f.append.mock.calls)).not.toContain("structuredContent");
+  });
+  it("reports a specific safe failure and audits unsuccessful filter requests", async () => {
+    const f = fixture();
+    f.callApp.mockRejectedValueOnce(
+      new McpAppError("The MCP app is no longer bound to this read tool"),
+    );
+    await expect(
+      f.client.mcp.apps.call({ messageId: "message", blockIndex: 0, arguments: {} }),
+    ).rejects.toMatchObject({
+      code: "BAD_GATEWAY",
+      message: "The MCP app is no longer bound to this read tool",
+    });
+    expect(f.append).toHaveBeenCalledWith(expect.objectContaining({ outcome: "failure" }));
   });
   it.each([
     { ...actor, userId: "other" },

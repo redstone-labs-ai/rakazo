@@ -53,12 +53,12 @@ export function mcpAppRoutes({ deps, authed, repos }: RouterContext) {
     call: authed.mcp.apps.call.handler(async ({ input, context }) => {
       const app = await target(context.actor, input.messageId, input.blockIndex, context.signal);
       const started = Date.now();
-      let outcome: AuditOutcome = "error";
+      let outcome: AuditOutcome = "failure";
       try {
         const result = await app.mcp
           .callApp(app.block, input.arguments, app.context)
           .catch(appFailure);
-        outcome = result.isError ? "error" : "success";
+        outcome = result.isError ? "failure" : "success";
         return result;
       } finally {
         await recordAuditEvent({
