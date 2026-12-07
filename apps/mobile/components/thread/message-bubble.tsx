@@ -245,6 +245,17 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
       block.kind === "mcp_approval",
   );
   const undoBlock = message.blocks.find(isUndoableChange);
+  const interactiveResult = message.blocks.find((block) => block.kind === "mcp_app");
+  if (interactiveResult) {
+    return (
+      <View style={{ gap: 6, padding: 12 }}>
+        <Text style={{ color: tokens.foreground }}>{interactiveResult.title}</Text>
+        <Text style={{ color: tokens.mutedForeground }}>
+          {t("Interactive results are available in the web app.")}
+        </Text>
+      </View>
+    );
+  }
   if (undoBlock?.kind === "ask") return <ChangeUndo block={undoBlock} />;
   const ask = message.blocks.find(
     (block): block is Extract<MessageBlock, { kind: "ask" }> =>

@@ -8,6 +8,7 @@ import {
   CSP_REPORTING_ENDPOINTS,
   contentSecurityPolicyFor,
   HTML_VIEWER_PATH,
+  MCP_APP_SANDBOX_PATH,
   parseContentSecuritySources,
   parseCrispWebsiteId,
 } from "./content-security-policy.js";
@@ -23,6 +24,13 @@ function directives(policy: string) {
 
 describe("app content security policy", () => {
   const policy = directives(APP_CONTENT_SECURITY_POLICY);
+
+  it("forces an opaque origin for the MCP sandbox without weakening the host policy", () => {
+    const sandbox = directives(contentSecurityPolicyFor(MCP_APP_SANDBOX_PATH)!);
+    expect(sandbox.get("sandbox")).toEqual(["allow-scripts"]);
+    expect(sandbox.get("frame-ancestors")).toEqual(["'self'"]);
+    expect(contentSecurityPolicyFor("/app")).toBe(APP_CONTENT_SECURITY_POLICY);
+  });
 
   it("runs only same-origin script files", () => {
     expect(policy.get("script-src")).toEqual(["'self'"]);

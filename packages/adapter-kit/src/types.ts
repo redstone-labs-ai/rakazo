@@ -3,6 +3,7 @@ import type {
   ByokTier,
   CacheCapabilities as ConnectionCacheCapabilities,
   ConnectionCatalogItem,
+  McpAppBlock,
   ModelApiProtocol,
   PurchaseCardField,
   SandboxKind,
@@ -303,6 +304,8 @@ export interface ConnectorRoute {
   connectionId?: string;
   /** Source label for lazy catalog name indexes. Never exposed as a model schema field. */
   catalogGroup?: string;
+  /** Read-only app binding from authorized discovery. Never supplied by the model. */
+  app?: Pick<McpAppBlock, "resourceUri" | "title">;
 }
 
 export interface ConnectorCall {
@@ -315,7 +318,7 @@ export interface ConnectorCall {
 
 export type ConnectorEvent =
   | { type: "log"; message: string }
-  | { type: "result"; data: unknown }
+  | { type: "result"; data: unknown; app?: McpAppBlock }
   | { type: "error"; message: string; logIds?: string[] };
 
 export interface ConnectorCapabilities {

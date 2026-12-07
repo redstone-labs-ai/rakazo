@@ -17,12 +17,14 @@
     "@better-auth/passkey": "1.7.16",
     "@lingui/core": "6.6.0",
     "@lingui/react": "6.6.0",
+    "@modelcontextprotocol/ext-apps": "2.1.0",
     "@orpc/client": "1.16.1",
     "@orpc/contract": "1.16.1",
     "@orpc/tanstack-query": "1.16.1",
     "@rakazo/chat-ui": "workspace:*",
     "@rakazo/contracts": "workspace:*",
     "@rakazo/core": "workspace:*",
+    "@rakazo/logging": "workspace:*",
     "@rakazo/ui-tokens": "workspace:*",
     "@rakazo/ui-web": "workspace:*",
     "@sentry/react": "11.10.0",
@@ -33,8 +35,7 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-router-dom": "7.18.5",
-    "zod": "4.6.7",
-    "@rakazo/logging": "workspace:*"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@babel/core": "7.29.7",

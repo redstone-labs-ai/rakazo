@@ -65,6 +65,7 @@ import {
   reviewPluginSubmission,
 } from "../plugin-submissions.js";
 import type { RouterContext } from "./context.js";
+import { mcpAppRoutes } from "./mcp-apps.js";
 import { computerContext, isUniqueViolation } from "./shared.js";
 
 export function mcpRoutes(ctx: RouterContext) {
@@ -382,6 +383,7 @@ export function mcpRoutes(ctx: RouterContext) {
       }),
     },
     mcp: {
+      apps: mcpAppRoutes(ctx),
       servers: {
         list: authed.mcp.servers.list.handler(async ({ context }) => {
           const rows = await deps.prisma.mcpServer.findMany({

@@ -99,7 +99,7 @@ export interface RouterDeps {
   composio?: ComposioProvider;
   mcpOAuth?: McpOAuthBroker;
   /** Probes MCP server health; without it servers are never probed from here. */
-  mcp?: Pick<McpConnector, "probe">;
+  mcp?: Pick<McpConnector, "probe"> & Partial<Pick<McpConnector, "openApp" | "callApp">>;
   connectors: ConnectorRegistry;
   remoteConnectors?: RemoteConnectorDependencies;
   pluginRepoFetcher?: PluginRepoFetcher;

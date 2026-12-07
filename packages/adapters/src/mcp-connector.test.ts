@@ -89,8 +89,10 @@ function mcpFetch(
       description?: string;
       inputSchema: Record<string, unknown>;
       annotations?: { readOnlyHint?: boolean };
+      _meta?: Record<string, unknown>;
     }>;
     calls?: string[];
+    resource?: { uri: string; mimeType: string; text: string };
   },
   expectedUrl = "https://mcp.example.test/mcp",
 ) {
@@ -122,7 +124,7 @@ function mcpFetch(
         id: message.id,
         result: {
           protocolVersion: "2025-11-25",
-          capabilities: { tools: {} },
+          capabilities: { tools: {}, resources: {} },
           serverInfo: { name: "test", version: "1" },
         },
       });
@@ -134,6 +136,13 @@ function mcpFetch(
         result: {
           tools: state.tools ?? [{ name: "echo", inputSchema: { type: "object" } }],
         },
+      });
+    }
+    if (message.method === "resources/read" && state.resource) {
+      return Response.json({
+        jsonrpc: "2.0",
+        id: message.id,
+        result: { contents: [state.resource] },
       });
     }
     if (message.method === "tools/call") {
@@ -3317,4 +3326,103 @@ it("marks a Composio MCP server's multi-execute tool as a batch under its prefix
   } finally {
     await connector.close();
   }
+});
+
+describe("MCP interactive results", () => {
+  it("binds the actual result, checks current access and rejects tool or resource drift", async () => {
+    const tool = {
+      name: "activity",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: { range: { type: "string", enum: ["week", "month"] } },
+        required: ["range"],
+      },
+      annotations: { readOnlyHint: true },
+      _meta: { ui: { resourceUri: "ui://example/activity" } },
+    };
+    const state = {
+      failNext: false,
+      initializations: 0,
+      tools: [tool],
+      calls: [] as string[],
+      resource: {
+        uri: "ui://example/activity",
+        mimeType: "text/html;profile=mcp-app",
+        text: "<h1>Activity</h1>",
+      },
+    };
+    vi.stubGlobal("fetch", mcpFetch(state));
+    let assigned = true;
+    const assignment = { ...ASSIGNMENT, allowedTools: ["activity"], allowAllTools: false };
+    const prisma = {
+      mcpServer: NO_SHARED_SERVERS,
+      botMcpServer: {
+        findMany: vi.fn(async () => (assigned ? [assignment] : [])),
+        findFirst: vi.fn(async () => (assigned ? assignment : null)),
+      },
+    };
+    const context = {
+      spaceId: "w1",
+      userId: "u1",
+      botId: "bot-1",
+      operationId: "op",
+      traceId: "trace",
+      signal: new AbortController().signal,
+    };
+    const connector = new McpConnector(prisma as never, {} as never, { network: TEST_NETWORK });
+    try {
+      const [discovered] = await connector.discoverTools(context);
+      const events = [];
+      for await (const event of connector.execute(
+        {
+          tool: discovered!.name,
+          args: { range: "week" },
+          executionId: "execution",
+          route: discovered!.route,
+        },
+        context,
+      ))
+        events.push(event);
+      const result = events.find((event) => event.type === "result");
+      expect(result?.app).toMatchObject({
+        serverId: SERVER.id,
+        toolName: "activity",
+        arguments: { range: "week" },
+        result: { content: [{ type: "text", text: "ok" }] },
+      });
+      const block = result!.app!;
+      expect(await connector.openApp(block, context)).toEqual({ html: "<h1>Activity</h1>" });
+      expect(await connector.callApp(block, { range: "month" }, context)).toMatchObject({
+        content: [{ text: "ok" }],
+      });
+      expect(state.calls).toEqual(["activity", "activity"]);
+      await expect(connector.callApp(block, { range: "invalid" }, context)).rejects.toThrow();
+      await expect(connector.callApp({ ...block, toolName: "other" }, {}, context)).rejects.toThrow(
+        "access",
+      );
+      await expect(
+        connector.openApp({ ...block, resourceUri: "ui://example/other" }, context),
+      ).rejects.toThrow("bound");
+      tool.annotations.readOnlyHint = false;
+      await expect(connector.callApp(block, { range: "week" }, context)).rejects.toThrow("bound");
+      tool.annotations.readOnlyHint = true;
+      assigned = false;
+      await expect(connector.openApp(block, context)).rejects.toThrow("access");
+      expect(state.calls).toHaveLength(2);
+      expect(prisma.botMcpServer.findFirst).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            spaceId: "w1",
+            userId: "u1",
+            botId: "bot-1",
+            serverId: SERVER.id,
+            server: expect.objectContaining({ enabled: true }),
+          }),
+        }),
+      );
+    } finally {
+      await connector.close();
+    }
+  });
 });
