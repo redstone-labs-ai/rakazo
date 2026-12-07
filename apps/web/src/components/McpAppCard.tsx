@@ -8,7 +8,7 @@ import type { McpAppBlock } from "@rakazo/contracts";
 import { MCP_APP_SANDBOX_PATH } from "@rakazo/contracts/content-security-policy";
 import { Button, cn } from "@rakazo/ui-web";
 import { Maximize2, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { createSpaceRpc } from "../lib/rpc";
 import { errorText } from "../lib/user-error";
 
@@ -24,6 +24,7 @@ export default function McpAppCard({
   rpc: ReturnType<typeof createSpaceRpc>;
 }) {
   const { t } = useLingui();
+  const card = useRef<HTMLElement>(null);
   const iframe = useRef<HTMLIFrameElement>(null);
   const bridgeRef = useRef<AppBridge | null>(null);
   const hostContext = useRef<McpUiHostContext>({});
@@ -175,12 +176,23 @@ export default function McpAppCard({
     return () => window.removeEventListener("keydown", close);
   }, [fullscreen]);
 
+  useLayoutEffect(() => {
+    const element = card.current;
+    if (!fullscreen || !element) return;
+    element.showPopover();
+    return () => {
+      if (element.matches(":popover-open")) element.hidePopover();
+    };
+  }, [fullscreen]);
+
   return (
     <section
+      ref={card}
+      popover={fullscreen ? "manual" : undefined}
       data-testid="mcp-app-card"
       className={cn(
         "flex w-[552px] max-w-full min-w-0 flex-col overflow-hidden rounded-xl border bg-card",
-        fullscreen && "fixed inset-3 z-50 w-auto shadow-xl",
+        fullscreen && "fixed inset-3 m-0 h-auto w-auto p-0 text-foreground shadow-xl",
       )}
       aria-label={block.title}
     >

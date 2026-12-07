@@ -33,7 +33,10 @@ void bootstrapI18n().then(() =>
   createRoot(document.getElementById("root")!).render(
     <I18nProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>
-        <FixtureTranscript messages={messages} running={false} showToolActivity={false} />
+        <div className="relative z-0 mx-4 mt-16 h-[640px] overflow-hidden [transform:translateZ(0)]">
+          <FixtureTranscript messages={messages} running={false} showToolActivity={false} />
+        </div>
+        <div aria-hidden="true" className="fixed inset-x-0 top-0 z-[100] h-12 bg-muted" />
       </QueryClientProvider>
     </I18nProvider>,
   ),

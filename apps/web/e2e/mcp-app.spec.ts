@@ -88,7 +88,22 @@ for (const width of [1280, 375]) {
       await card.getByRole("button", { name: "Expand", exact: true }).click();
       await expect(card.getByRole("button", { name: "Close", exact: true })).toBeVisible();
       await expect(app.getByText("12 events", { exact: true })).toBeVisible();
+      await expect
+        .poll(async () => {
+          const bounds = await card.boundingBox();
+          return bounds && { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height };
+        })
+        .toEqual({ x: 12, y: 12, width: width - 24, height: 788 });
+      expect(
+        await card.evaluate((element) => element.contains(document.elementFromPoint(24, 24))),
+      ).toBe(true);
+      await expect(app.getByLabel("Range")).toHaveValue("month");
       await captureScreenshot(page, testInfo, "mcp-interactive-result");
+      await card.getByRole("button", { name: "Close", exact: true }).click();
+      await expectCardWidth(card, 552);
+      await expect(app.getByLabel("Range")).toHaveValue("month");
+      await expect(app.getByText("12 events", { exact: true })).toBeVisible();
+      expect(calls).toHaveLength(1);
     });
   });
 }
