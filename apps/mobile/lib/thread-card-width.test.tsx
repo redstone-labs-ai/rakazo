@@ -7,7 +7,9 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { Linking } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as Api from "./api";
 import type { MobileMessage } from "./api";
+import { rpc } from "./api";
 
 vi.mock("react-native", async () => {
   const { createElement, useImperativeHandle } = await import("react");
@@ -80,6 +82,10 @@ vi.mock("react-native-reanimated", async () => {
   };
 });
 
+vi.mock("./api", async (original) => ({
+  ...(await original<typeof Api>()),
+  rpc: vi.fn(),
+}));
 vi.mock("expo-secure-store", () => ({}));
 vi.mock("./live-notifications", () => ({ resumeLiveNotifications: vi.fn() }));
 vi.mock("./network-cache", () => ({ clearNetworkCache: vi.fn() }));
@@ -105,7 +111,11 @@ vi.mock("../components/native-symbol", () => ({
   NativeSymbol: ({ ios }: { ios: string }) => <i data-symbol={ios} />,
 }));
 vi.mock("../components/native-action-button", () => ({
-  NativeActionButton: ({ label }: { label: string }) => <button type="button">{label}</button>,
+  NativeActionButton: ({ label, onPress }: { label: string; onPress: () => void }) => (
+    <button type="button" onClick={onPress}>
+      {label}
+    </button>
+  ),
 }));
 // Cards this file doesn't exercise; each has its own tests.
 vi.mock("../components/thread/ask-block", () => ({ AskBlock: () => null }));
@@ -210,6 +220,34 @@ describe("thread cards", () => {
       ),
     );
   }
+
+  it.each([
+    [undefined, "/app/bot-1"],
+    ["group-1", "/app/g/group-1"],
+  ])("opens an interactive result in its web conversation (%s)", async (groupId, path) => {
+    vi.mocked(rpc).mockResolvedValue({ webUrl: "https://web.example.test" });
+    vi.mocked(Linking.openURL).mockClear();
+    renderBlocks(
+      [
+        {
+          kind: "mcp_app",
+          serverId: "server-1",
+          toolName: "analytics",
+          resourceUri: "ui://app/chart.html",
+          title: "Activity",
+          arguments: {},
+          result: {},
+        },
+      ],
+      { groupId },
+    );
+    expect(container.textContent).toContain("Activity");
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>("button")?.click();
+    });
+    expect(rpc).toHaveBeenCalledWith("integrationSetup/get");
+    expect(Linking.openURL).toHaveBeenCalledWith(`https://web.example.test${path}?m=message-1`);
+  });
 
   it.each(["user", "bot"] as const)(
     "keeps %s image attachments outside the caption and file bubbles",

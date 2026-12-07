@@ -12,9 +12,9 @@ import { fontWeight, typeScale } from "@rakazo/ui-tokens";
 import type { ComponentProps } from "react";
 import { memo, useContext, useMemo, useState } from "react";
 import type { TextProps } from "react-native";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, Linking, Pressable, Text, View } from "react-native";
 import type { MobileBot, MobileMessage, MobileSnapshot } from "../../lib/api";
-import { blockText, messagingProviderLabel } from "../../lib/api";
+import { blockText, messagingProviderLabel, rpc } from "../../lib/api";
 import { mobileTokens } from "../../lib/appearance";
 import type { MobileArtifactTarget } from "../../lib/artifact-open";
 import { openMobileArtifact } from "../../lib/artifact-open";
@@ -45,6 +45,7 @@ import type { ImageArtifactPreviewTarget } from "../image-artifact-viewer";
 import { InlineImageAttachment } from "../inline-image-attachment";
 import { McpApprovalCard } from "../McpApprovalCard";
 import { MessageCaption } from "../message-caption";
+import { NativeActionButton } from "../native-action-button";
 import { NativeSymbol } from "../native-symbol";
 import { PageCard } from "../pages/page-card";
 import { PeerReceiptLine } from "../peer-receipt-line";
@@ -250,9 +251,22 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
     return (
       <View style={{ gap: 6, padding: 12 }}>
         <Text style={{ color: tokens.foreground }}>{interactiveResult.title}</Text>
-        <Text style={{ color: tokens.mutedForeground }}>
-          {t("Interactive results are available in the web app.")}
-        </Text>
+        <NativeActionButton
+          label={t("Open in browser")}
+          prominence="quiet"
+          onPress={() => {
+            const path = groupId
+              ? `/app/g/${encodeURIComponent(groupId)}`
+              : `/app/${encodeURIComponent(botId)}`;
+            void rpc("integrationSetup/get")
+              .then(({ webUrl }) => {
+                const url = new URL(path, webUrl);
+                url.searchParams.set("m", message.id);
+                return Linking.openURL(url.href);
+              })
+              .catch(() => Alert.alert(t("Something went wrong. Try again.")));
+          }}
+        />
       </View>
     );
   }

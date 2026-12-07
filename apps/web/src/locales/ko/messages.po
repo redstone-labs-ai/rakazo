@@ -1460,6 +1460,7 @@ msgid "Clearing…"
 msgstr "비우는 중…"
 
 #: src/components/ErrorBoundary.tsx
+#: src/components/McpAppCard.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/ModelSettingsOverlay.tsx
@@ -2151,6 +2152,10 @@ msgstr "로그인 옵션을 불러올 수 없습니다"
 #: src/pages/KnowledgeSection.tsx
 msgid "Could not load skill"
 msgstr "스킬을 불러오지 못했습니다"
+
+#: src/components/McpAppCard.tsx
+msgid "Could not load the interactive result"
+msgstr ""
 
 #: src/pages/Artifacts.tsx
 msgid "Could not load this artifact."
@@ -3095,6 +3100,7 @@ msgstr "매주"
 msgid "Executor token"
 msgstr "Executor 토큰"
 
+#: src/components/McpAppCard.tsx
 #: src/pages/shell/message-cards.tsx
 msgid "Expand"
 msgstr "펼치기"
@@ -3805,6 +3811,11 @@ msgstr "활동을 불러오는 중…"
 #: src/pages/PluginsOverlay.tsx
 msgid "Loading integrations…"
 msgstr "연동 목록을 불러오는 중…"
+
+#: src/components/McpAppCard.tsx
+#: src/pages/shell/message-view.tsx
+msgid "Loading interactive result…"
+msgstr ""
 
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Loading memory settings…"
@@ -5472,6 +5483,7 @@ msgstr ""
 #: src/components/AccountAccess.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/integrations/skills-dialog.tsx
+#: src/components/McpAppCard.tsx
 #: src/components/PasskeySettings.tsx
 #: src/pages/AdminAccessPage.tsx
 #: src/pages/Auth.tsx
@@ -6389,6 +6401,10 @@ msgstr "컴퓨터를 시작하지 못했습니다."
 #: src/lib/model-connection-preflight.ts
 msgid "The connection timed out."
 msgstr "연결 시간이 초과되었습니다."
+
+#: src/components/McpAppCard.tsx
+msgid "The interactive result did not initialize"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts

@@ -1460,6 +1460,7 @@ msgid "Clearing…"
 msgstr "Clearing…"
 
 #: src/components/ErrorBoundary.tsx
+#: src/components/McpAppCard.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/ModelSettingsOverlay.tsx
@@ -2151,6 +2152,10 @@ msgstr "Could not load sign-in options"
 #: src/pages/KnowledgeSection.tsx
 msgid "Could not load skill"
 msgstr "Could not load skill"
+
+#: src/components/McpAppCard.tsx
+msgid "Could not load the interactive result"
+msgstr "Could not load the interactive result"
 
 #: src/pages/Artifacts.tsx
 msgid "Could not load this artifact."
@@ -3095,6 +3100,7 @@ msgstr "Every week"
 msgid "Executor token"
 msgstr "Executor token"
 
+#: src/components/McpAppCard.tsx
 #: src/pages/shell/message-cards.tsx
 msgid "Expand"
 msgstr "Expand"
@@ -3805,6 +3811,11 @@ msgstr "Loading activity…"
 #: src/pages/PluginsOverlay.tsx
 msgid "Loading integrations…"
 msgstr "Loading integrations…"
+
+#: src/components/McpAppCard.tsx
+#: src/pages/shell/message-view.tsx
+msgid "Loading interactive result…"
+msgstr "Loading interactive result…"
 
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Loading memory settings…"
@@ -5472,6 +5483,7 @@ msgstr "Restoring your workspace"
 #: src/components/AccountAccess.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/integrations/skills-dialog.tsx
+#: src/components/McpAppCard.tsx
 #: src/components/PasskeySettings.tsx
 #: src/pages/AdminAccessPage.tsx
 #: src/pages/Auth.tsx
@@ -6389,6 +6401,10 @@ msgstr "The computer couldn't start."
 #: src/lib/model-connection-preflight.ts
 msgid "The connection timed out."
 msgstr "The connection timed out."
+
+#: src/components/McpAppCard.tsx
+msgid "The interactive result did not initialize"
+msgstr "The interactive result did not initialize"
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts

@@ -1461,6 +1461,7 @@ msgid "Clearing…"
 msgstr "正在清空…"
 
 #: src/components/ErrorBoundary.tsx
+#: src/components/McpAppCard.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/ModelSettingsOverlay.tsx
@@ -2152,6 +2153,10 @@ msgstr "無法載入登入選項"
 #: src/pages/KnowledgeSection.tsx
 msgid "Could not load skill"
 msgstr "無法載入技能"
+
+#: src/components/McpAppCard.tsx
+msgid "Could not load the interactive result"
+msgstr ""
 
 #: src/pages/Artifacts.tsx
 msgid "Could not load this artifact."
@@ -3096,6 +3101,7 @@ msgstr "每週"
 msgid "Executor token"
 msgstr "Executor 權杖"
 
+#: src/components/McpAppCard.tsx
 #: src/pages/shell/message-cards.tsx
 msgid "Expand"
 msgstr "展開"
@@ -3806,6 +3812,11 @@ msgstr "正在載入動態…"
 #: src/pages/PluginsOverlay.tsx
 msgid "Loading integrations…"
 msgstr "正在載入整合…"
+
+#: src/components/McpAppCard.tsx
+#: src/pages/shell/message-view.tsx
+msgid "Loading interactive result…"
+msgstr ""
 
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Loading memory settings…"
@@ -5473,6 +5484,7 @@ msgstr "正在還原工作空間"
 #: src/components/AccountAccess.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/integrations/skills-dialog.tsx
+#: src/components/McpAppCard.tsx
 #: src/components/PasskeySettings.tsx
 #: src/pages/AdminAccessPage.tsx
 #: src/pages/Auth.tsx
@@ -6390,6 +6402,10 @@ msgstr "電腦無法啟動。"
 #: src/lib/model-connection-preflight.ts
 msgid "The connection timed out."
 msgstr "連線超時。"
+
+#: src/components/McpAppCard.tsx
+msgid "The interactive result did not initialize"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
