@@ -498,6 +498,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["marketplace/catalog"],
       ["marketplace/review"],
       ["marketplace/submissions"],
+      ["mcp/apps/open", { messageId: "missing-message", blockIndex: 0 }],
+      ["mcp/apps/call", { messageId: "missing-message", blockIndex: 0, arguments: {} }],
       ["mcp/servers/list"],
       ["mcp/servers/create"],
       ["mcp/servers/update"],

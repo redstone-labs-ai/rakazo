@@ -6,7 +6,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import type { CallToolResult, ListToolsResult } from "@modelcontextprotocol/sdk/types.js";
-import { isLocalhostOrLoopbackIp } from "@rakazo/contracts";
+import { isLocalhostOrLoopbackIp, MCP_APP_MIME_TYPE } from "@rakazo/contracts";
 import { cancelResponseBody } from "@rakazo/core";
 import { combineSignals } from "./connector-safety.js";
 import { closeMcpResource } from "./mcp-close.js";
@@ -337,6 +337,7 @@ function stdioParams(options: McpStdioOptions): StdioServerParameters {
 /** A narrow seam around the official SDK, suitable for the agent tool layer. */
 export class McpSession {
   client: Client;
+  private tools: ListToolsResult["tools"] = [];
   private readonly clientOptions: McpClientOptions;
   private transport?: Transport;
   private remoteFetch?: SafeRemoteFetch;
@@ -351,7 +352,13 @@ export class McpSession {
   private newClient(): Client {
     return new Client(
       { name: this.clientOptions.name ?? "rakazo", version: this.clientOptions.version ?? "0.1.0" },
-      this.clientOptions.capabilities,
+      {
+        ...this.clientOptions.capabilities,
+        capabilities: {
+          ...this.clientOptions.capabilities?.capabilities,
+          extensions: { "io.modelcontextprotocol/ui": { mimeTypes: [MCP_APP_MIME_TYPE] } },
+        },
+      },
     );
   }
 
@@ -465,7 +472,17 @@ export class McpSession {
 
   async listTools(options?: { signal?: AbortSignal }): Promise<ListToolsResult> {
     this.assertConnected();
-    return { tools: await listMcpTools(this.client, { signal: options?.signal }) };
+    this.tools = await listMcpTools(this.client, { signal: options?.signal });
+    return { tools: this.tools };
+  }
+
+  toolDefinition(name: string): ListToolsResult["tools"][number] | undefined {
+    return this.tools.find((tool) => tool.name === name);
+  }
+
+  async readResource(uri: string, options?: { signal?: AbortSignal }) {
+    this.assertConnected();
+    return this.client.readResource({ uri }, { signal: options?.signal });
   }
 
   async callTool(

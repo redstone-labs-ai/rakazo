@@ -159,6 +159,12 @@ import {
   IntegrationProviderConfigSchema,
   IntegrationSetupStateSchema,
 } from "./integration-settings.js";
+import {
+  McpAppCallSchema,
+  McpAppResourceSchema,
+  McpAppResultSchema,
+  McpAppTargetSchema,
+} from "./mcp-apps.js";
 import { ModelHeadersSchema } from "./model-headers.js";
 import { ModelRoleSchema, ModelRoleUpdateSchema, ModelRoleViewSchema } from "./model-roles.js";
 import {
@@ -1063,6 +1069,10 @@ export const appContract = {
     remove: oc.input(z.object({ id: Id })).output(z.object({ ok: z.literal(true) })),
   },
   mcp: {
+    apps: {
+      open: oc.input(McpAppTargetSchema).output(McpAppResourceSchema),
+      call: oc.input(McpAppCallSchema).output(McpAppResultSchema),
+    },
     servers: {
       list: oc.output(z.array(McpServerSchema)),
       create: oc.input(McpServerConfigInput).output(McpServerSchema),

@@ -20,9 +20,13 @@ import type {
   SecretStore,
 } from "@rakazo/adapter-kit";
 import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import type { McpOAuthEnvField } from "@rakazo/contracts";
+import type { McpAppBlock, McpOAuthEnvField } from "@rakazo/contracts";
 import {
   isLocalhostOrLoopbackIp,
+  MCP_APP_MAX_BYTES,
+  MCP_APP_MIME_TYPE,
+  McpAppBlockSchema,
+  McpAppResultSchema,
   mcpOAuthEnvReferences,
   resolveMcpOAuthEnv,
   resolveMcpOAuthFileTemplate,
@@ -40,6 +44,7 @@ import {
 } from "./connector-safety.js";
 import { credentialDigest } from "./credential-digest.js";
 import {
+  assertConnectorToolArgs,
   CATALOG_EXECUTE,
   catalogEntries,
   DIRECT_TOOL_LIMIT,
@@ -48,6 +53,7 @@ import {
   lazyCatalogTools,
   resolveCatalogCall,
 } from "./lazy-tool-catalog.js";
+import { mcpAppBlock, mcpAppResourceUri } from "./mcp-apps.js";
 import { closeMcpResource } from "./mcp-close.js";
 import type { McpOAuthBroker, OAuthMaterial } from "./mcp-oauth.js";
 import {
@@ -362,6 +368,8 @@ async function closeEntry(entry: { session: McpSession; credentialDir?: string }
   );
 }
 
+export class McpAppError extends Error {}
+
 export class McpConnector implements ConnectorProvider {
   private readonly sessions = new Map<string, SessionEntry>();
   private readonly connecting = new Map<string, PendingSession>();
@@ -543,6 +551,14 @@ export class McpConnector implements ConnectorProvider {
                 resourceRevision: assignment.server.revision,
                 toolName: tool.name,
                 catalogGroup: assignment.server.slug,
+                ...(mcpAppResourceUri(tool)
+                  ? {
+                      app: {
+                        resourceUri: mcpAppResourceUri(tool)!,
+                        title: tool.title ?? tool.name,
+                      },
+                    }
+                  : {}),
               },
             }));
         } catch (error) {
@@ -671,21 +687,7 @@ export class McpConnector implements ConnectorProvider {
       yield { type: "error", message: "MCP tools require a bot context" };
       return;
     }
-    const usable = { enabled: true, ...availableInSpace(context) };
-    const assignment =
-      (await this.prisma.botMcpServer.findFirst({
-        where: {
-          botId: context.botId,
-          serverId: call.route.resourceId,
-          spaceId: context.spaceId,
-          userId: context.userId,
-          server: usable,
-        },
-        include: { server: true },
-      })) ??
-      (await this.prisma.mcpServer
-        .findFirst({ where: { ...usable, id: call.route.resourceId, allBots: true } })
-        .then((server) => (server ? sharedAssignment(server) : null)));
+    const assignment = await this.applicableAssignment(call.route.resourceId, context);
     if (assignment && call.route.toolName === UNAVAILABLE_TOOL) {
       const reason =
         this.unavailable.get(this.sessionKey(assignment.server, context)) ??
@@ -709,21 +711,108 @@ export class McpConnector implements ConnectorProvider {
     // oauthMaterialSecrets(material) so in-place token refresh stays covered.
     let material: OAuthMaterial | undefined;
     let launchSecrets: string[] = [];
+    let app: McpAppBlock | undefined;
     const sessionKey = this.sessionKey(assignment.server, context);
     try {
       const toolName = call.route.toolName;
-      const result = await this.withSession(assignment.server, context, (session) => {
+      const result = await this.withSession(assignment.server, context, async (session) => {
         material = this.sessions.get(sessionKey)?.material;
         launchSecrets = this.sessions.get(sessionKey)?.launchSecrets ?? [];
-        return session.callTool(toolName, call.args, { signal: context.signal });
+        const value = await session.callTool(toolName, call.args, { signal: context.signal });
+        const binding =
+          call.route?.resourceRevision === assignment.server.revision ? call.route.app : undefined;
+        app = mcpAppBlock(assignment.server.id, toolName, binding, call.args, value);
+        return value;
       });
       const secrets = [...(material ? oauthMaterialSecrets(material) : []), ...launchSecrets];
-      yield { type: "result", data: redactConnectorPayload(result, secrets) };
+      yield {
+        type: "result",
+        data: redactConnectorPayload(result, secrets),
+        ...(app ? { app: McpAppBlockSchema.parse(redactConnectorPayload(app, secrets)) } : {}),
+      };
     } catch (error) {
       // A thrown call means the transport or auth broke; drop the session so the next call reconnects.
       const secrets = [...(material ? oauthMaterialSecrets(material) : []), ...launchSecrets];
       await this.evict(sessionKey);
       yield { type: "error", message: sanitizeConnectorError(error, secrets) };
+    }
+  }
+
+  private async applicableAssignment(serverId: string, context: AdapterContext) {
+    const usable = { enabled: true, ...availableInSpace(context) };
+    return (
+      (await this.prisma.botMcpServer.findFirst({
+        where: {
+          botId: context.botId,
+          serverId,
+          spaceId: context.spaceId,
+          userId: context.userId,
+          server: usable,
+        },
+        include: { server: true },
+      })) ??
+      (await this.prisma.mcpServer
+        .findFirst({ where: { ...usable, id: serverId, allBots: true } })
+        .then((server) => (server ? sharedAssignment(server) : null)))
+    );
+  }
+
+  async openApp(block: McpAppBlock, context: AdapterContext): Promise<{ html: string }> {
+    return this.withApp(block, context, async (session, secrets) => {
+      const resource = await session.readResource(block.resourceUri, { signal: context.signal });
+      const content = resource.contents.find(
+        (item) => item.uri === block.resourceUri && item.mimeType === MCP_APP_MIME_TYPE,
+      );
+      if (!content || !("text" in content) || typeof content.text !== "string") {
+        throw new Error("The MCP app did not return an HTML resource");
+      }
+      if (Buffer.byteLength(content.text, "utf8") > MCP_APP_MAX_BYTES) {
+        throw new Error("The MCP app exceeds the size limit");
+      }
+      return { html: String(redactConnectorPayload(content.text, secrets())) };
+    });
+  }
+
+  async callApp(block: McpAppBlock, args: Record<string, unknown>, context: AdapterContext) {
+    return this.withApp(block, context, async (session, secrets) => {
+      const tool = session.toolDefinition(block.toolName)!;
+      assertConnectorToolArgs(tool.inputSchema, args);
+      const result = await session.callTool(block.toolName, args, { signal: context.signal });
+      return McpAppResultSchema.parse(redactConnectorPayload(result, secrets()));
+    });
+  }
+
+  private async withApp<T>(
+    block: McpAppBlock,
+    context: AdapterContext,
+    action: (session: McpSession, secrets: () => string[]) => Promise<T>,
+  ): Promise<T> {
+    if (!context.botId) throw new McpAppError("MCP apps require a bot context");
+    const assignment = await this.applicableAssignment(block.serverId, context);
+    if (
+      !assignment ||
+      (!assignment.allowAllTools &&
+        !(assignment.allowedTools as unknown[]).includes(block.toolName))
+    ) {
+      throw new McpAppError("MCP app access is no longer available");
+    }
+    let material: OAuthMaterial | undefined;
+    let launchSecrets: string[] = [];
+    const secrets = () => [...(material ? oauthMaterialSecrets(material) : []), ...launchSecrets];
+    try {
+      return await this.withSession(assignment.server, context, async (session) => {
+        const entry = this.sessions.get(this.sessionKey(assignment.server, context));
+        material = entry?.material;
+        launchSecrets = entry?.launchSecrets ?? [];
+        // Recheck the current binding. A saved card is not an authorization grant.
+        await session.listTools({ signal: context.signal });
+        if (mcpAppResourceUri(session.toolDefinition(block.toolName)) !== block.resourceUri) {
+          throw new Error("The MCP app is no longer bound to this read tool");
+        }
+        return action(session, secrets);
+      });
+    } catch (error) {
+      throw new McpAppError(sanitizeConnectorError(error, secrets()));
     }
   }
 

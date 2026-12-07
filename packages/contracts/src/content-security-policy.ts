@@ -8,6 +8,7 @@
 /** Static shell for SandboxedHtmlViewer. It must load from the network so it does not inherit the
  * app policy the way a srcdoc frame would; its own meta CSP governs it and its nested preview. */
 export const HTML_VIEWER_PATH = "/html-viewer.html";
+export const MCP_APP_SANDBOX_PATH = "/mcp-app-sandbox.html";
 
 /** Embedded computer screen and its local runtime assets. */
 export const COMPUTER_SCREEN_PATH = "/computer-screen/screen.html";
@@ -146,6 +147,8 @@ export function contentSecurityPolicyFor(
   )
     return null;
   if (pathname === HTML_VIEWER_PATH) return HTML_VIEWER_CONTENT_SECURITY_POLICY;
+  // An HTTP sandbox also protects the shell when opened outside its host iframe.
+  if (pathname === MCP_APP_SANDBOX_PATH) return "sandbox allow-scripts; frame-ancestors 'self'";
   // The nested runtime has an opaque ancestor, which cannot match 'self'. Its sandbox
   // policy still prevents access to the app even when visited directly.
   if (screenPolicy && pathname === COMPUTER_SCREEN_RUNTIME_PATH) return screenPolicy.runtime;

@@ -163,6 +163,7 @@ function replyBlockText(block: MessageBlock): string {
     case "voice_call":
     case "cloud_agent":
     case "page":
+    case "mcp_app":
       return block.title;
     case "call_request":
       return block.reason;

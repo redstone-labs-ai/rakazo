@@ -5,4 +5,9 @@
  * hand-write or machine-generate translations for these; `redstone-english-only.test.ts` keeps
  * their non-English entries empty.
  */
-export const REDSTONE_ENGLISH_ONLY_MESSAGES: ReadonlySet<string> = new Set<string>([]);
+export const REDSTONE_ENGLISH_ONLY_MESSAGES: ReadonlySet<string> = new Set<string>([
+  "Could not load the interactive result",
+  "The interactive result did not initialize",
+  "Loading interactive result…",
+  "Interactive results are available in the web app.",
+]);

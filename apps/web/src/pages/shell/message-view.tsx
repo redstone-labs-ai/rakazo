@@ -11,7 +11,7 @@ import type { ChildBotBlock, PeerExchange } from "@rakazo/core";
 import { isPeerReceiptBlocks, isToolActivityBlock } from "@rakazo/core";
 import { BotAvatar, Button, cn, resolvePersonaColorDef } from "@rakazo/ui-web";
 import { UserRound } from "lucide-react";
-import { memo, useCallback, useMemo } from "react";
+import { memo, Suspense, useCallback, useMemo } from "react";
 import { ArtifactFileCard } from "../../components/ArtifactFileCard";
 import { AskCard } from "../../components/AskCard";
 import { CollaborationMarker } from "../../components/ai/CollaborationMarker";
@@ -30,6 +30,7 @@ import type { ArtifactTarget } from "../../lib/artifact-open";
 import { messageProviderLabel } from "../../lib/messaging";
 import type { PageBlock } from "../../lib/page-cards";
 import { useOpenPage } from "../../lib/pages";
+import { lazyComponent } from "../../lib/preload-recovery";
 import type { createSpaceRpc } from "../../lib/rpc";
 import {
   isToolOnlyNarration,
@@ -49,6 +50,10 @@ import {
   McpApprovalCard,
 } from "./message-cards";
 import { MessageHoverActions } from "./message-hover-actions";
+
+const McpAppCard = lazyComponent(() =>
+  import("../../components/McpAppCard").then((module) => module.default),
+);
 
 export const MessageView = memo(function MessageView({
   artifactTarget,
@@ -465,6 +470,25 @@ export const MessageView = memo(function MessageView({
                 block={block}
                 updated={isPageSuperseded?.(message.id, block) ?? false}
               />
+            );
+          }
+          if (block.kind === "mcp_app") {
+            return (
+              <Suspense
+                key={i}
+                fallback={
+                  <p role="status">
+                    <Trans>Loading interactive result…</Trans>
+                  </p>
+                }
+              >
+                <McpAppCard
+                  block={block}
+                  messageId={message.id}
+                  blockIndex={message.blocks.indexOf(block)}
+                  rpc={rpc}
+                />
+              </Suspense>
             );
           }
           if (block.kind === "chart") {

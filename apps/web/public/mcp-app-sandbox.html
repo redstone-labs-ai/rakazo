@@ -1,0 +1,26 @@
+<!doctype html>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; frame-src about:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<style>html,body{height:100%;margin:0}iframe{width:100%;height:100%;border:0;color-scheme:light dark}</style>
+<iframe id="app" title="MCP app" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+<script>
+// The network document avoids inheriting the host CSP. Both frames have opaque origins.
+const app = document.getElementById("app");
+let loaded = false;
+addEventListener("message", (event) => {
+  const message = event.data;
+  if (!message || message.jsonrpc !== "2.0") return;
+  if (event.source === parent && parent !== window) {
+    if (message.method === "ui/notifications/sandbox-resource-ready") {
+      if (loaded || typeof message.params?.html !== "string") return;
+      loaded = true;
+      app.srcdoc = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; font-src data:; frame-src \'none\'; form-action \'none\'; base-uri \'none\'">' + message.params.html;
+    } else if (!String(message.method ?? "").startsWith("ui/notifications/sandbox-")) {
+      app.contentWindow.postMessage(message, "*");
+    }
+  } else if (event.source === app.contentWindow && !String(message.method ?? "").startsWith("ui/notifications/sandbox-")) {
+    parent.postMessage(message, "*");
+  }
+});
+if (parent !== window) parent.postMessage({ jsonrpc: "2.0", method: "ui/notifications/sandbox-proxy-ready", params: {} }, "*");
+</script>

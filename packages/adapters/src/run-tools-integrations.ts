@@ -5,6 +5,7 @@ import { connectApp } from "./connect-app.js";
 import { addMcpServerFromTool } from "./mcp-server-tool.js";
 import type { RunContext } from "./run-context.js";
 import { runScopedToolExecutionId } from "./run-effects.js";
+import { publishMessage } from "./run-messages.js";
 import { flushProgress, publishMidTurnNarration, showNarrationStatus } from "./run-progress.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
 import { webFetchFromTool, webSearchFromTool } from "./web-tools.js";
@@ -34,6 +35,30 @@ export async function connectorTool(ctx: RunContext, call: ToolCall) {
     )) {
       if (event.type === "result") {
         result = event.data;
+        if (event.app) {
+          const message = await publishMessage(
+            deps,
+            run,
+            "bot",
+            [event.app],
+            undefined,
+            `mcp-app:${effectKey}`,
+          );
+          if (message) {
+            const { _meta, ...data } = event.app.result;
+            result = {
+              _meta: {
+                ..._meta,
+                "rakazo/interactiveResult": {
+                  status: "attached",
+                  messageId: message.id,
+                  title: event.app.title,
+                },
+              },
+              ...data,
+            };
+          }
+        }
         const logIds = collectLogIds(event.data);
         for (const logId of logIds) {
           await deps.events.append({
