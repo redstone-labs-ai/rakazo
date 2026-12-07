@@ -8,7 +8,7 @@ const html = `<!doctype html><style>:root[data-theme="dark"]{color-scheme:dark;b
 let next = 1; const pending = new Map();
 function request(method,params){return new Promise((resolve,reject)=>{const id=next++;pending.set(id,{resolve,reject});parent.postMessage({jsonrpc:"2.0",id,method,params},"*")})}
 function render(result){document.getElementById("count").textContent=result.structuredContent.count+" events";document.getElementById("bar").setAttribute("width",String(result.structuredContent.count*10))}
-addEventListener("message",event=>{if(event.source!==parent)return;const m=event.data;if(m.method==="ui/notifications/tool-result")render(m.params);else if(m.method==="ui/notifications/host-context-changed")document.documentElement.dataset.theme=m.params.theme;else if(pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(m.error):p.resolve(m.result)}});
+addEventListener("message",event=>{if(event.source!==parent)return;const m=event.data;if(m.method==="ui/notifications/tool-result")render(m.params);else if(m.method==="ui/notifications/host-context-changed"){if(m.params.theme)document.documentElement.dataset.theme=m.params.theme;}else if(pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(m.error):p.resolve(m.result)}});
 document.getElementById("apply").onclick=async()=>render(await request("tools/call",{name:"activity",arguments:{range:document.getElementById("range").value}}));
 request("ui/initialize",{protocolVersion:"2026-01-26",appInfo:{name:"fixture",version:"1"},appCapabilities:{}}).then(r=>{document.documentElement.dataset.theme=r.hostContext.theme;parent.postMessage({jsonrpc:"2.0",method:"ui/notifications/initialized",params:{}},"*")});
 let isolated=false;try{top.document.body.dataset.escaped="yes"}catch{isolated=true}document.getElementById("security").textContent=isolated?"Sandboxed":"Unsafe";
@@ -107,6 +107,7 @@ for (const width of [1280, 375]) {
         await card.evaluate((element) => element.contains(document.elementFromPoint(24, 24))),
       ).toBe(true);
       await expect(app.getByLabel("Range")).toHaveValue("month");
+      await expect(app.locator("html")).toHaveAttribute("data-theme", "dark");
       await captureScreenshot(page, testInfo, "mcp-interactive-result");
       await card.getByRole("button", { name: "Close", exact: true }).click();
       await expectCardWidth(card, 552);
