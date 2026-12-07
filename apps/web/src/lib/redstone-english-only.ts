@@ -9,5 +9,4 @@ export const REDSTONE_ENGLISH_ONLY_MESSAGES: ReadonlySet<string> = new Set<strin
   "Could not load the interactive result",
   "The interactive result did not initialize",
   "Loading interactive result…",
-  "Interactive results are available in the web app.",
 ]);
